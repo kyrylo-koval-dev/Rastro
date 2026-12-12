@@ -1,0 +1,226 @@
+{% extends "ShopApp/base.html" %}
+<!-- Category comparison lists and product specification table. -->
+
+{% block title %}{{ t.compare_title }}{% endblock %}
+
+{% block content %}
+{% if selected_category %}
+    <h1>{{ t.compare_title }}: {{ selected_category.localized_name }}</h1>
+
+    {% if products|length < 2 %}
+        <section class="comparison-empty">
+            <h2>{{ t.comparison_need_two }}</h2>
+            {% if products %}
+                <ul>
+                    {% for product in products %}
+                        <li>
+                            <a href="{% url 'product_detail' product.pk %}">{{ product.name }}</a>
+                            <form action="{% url 'compare_remove' product.pk %}" method="post">
+                                {% csrf_token %}
+                                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                <button type="submit">{{ t.remove }}</button>
+                            </form>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+            <a href="{% url 'product_list' %}?category={{ selected_category.slug|urlencode }}">
+                {{ t.continue_shopping }}
+            </a>
+        </section>
+    {% else %}
+        <div class="comparison-tools">
+            <label>
+                <input type="checkbox" id="show-differences">
+                {{ t.only_differences }}
+            </label>
+            <form action="{% url 'compare_clear' %}" method="post">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{% url 'compare_category' selected_category.slug %}">
+                <button type="submit">{{ t.clear_comparison }}</button>
+            </form>
+        </div>
+
+        <div class="comparison-table-wrapper">
+            <table class="comparison-table">
+                <thead>
+                    <tr>
+                        <th scope="col">{{ t.specifications }}</th>
+                        {% for product in products %}
+                            <th scope="col">
+                                {% with image=product.images.first %}
+                                    {% if image and image.image %}
+                                        <img class="comparison-product-image" src="{{ image.image.url }}" alt="{{ product.name }}">
+                                    {% endif %}
+                                {% endwith %}
+                                <a href="{% url 'product_detail' product.pk %}">{{ product.name }}</a>
+                                <form action="{% url 'compare_remove' product.pk %}" method="post">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                    <button type="submit">{{ t.remove }}</button>
+                                </form>
+                            </th>
+                        {% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in comparison_rows %}
+                        <tr class="comparison-row {% if not row.is_different %}is-same{% endif %}">
+                            <th scope="row">{{ row.name }}</th>
+                            {% for value in row.values %}
+                                <td{% if forloop.counter0 in row.best_indexes %} class="comparison-best"{% endif %}>
+                                    {% if row.name == t.price %}${{ value|floatformat:2 }}{% else %}{{ value }}{% endif %}
+                                    {% if forloop.counter0 in row.best_indexes %}
+                                        <span class="comparison-best-label">{{ t.best_value }}</span>
+                                    {% endif %}
+                                </td>
+                            {% endfor %}
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <script>
+            (() => {
+                const toggle = document.getElementById("show-differences");
+                if (!toggle) return;
+                toggle.addEventListener("change", () => {
+                    document.querySelectorAll(".comparison-row.is-same").forEach(row => {
+                        row.hidden = toggle.checked;
+                    });
+                });
+            })();
+        </script>
+    {% endif %}
+{% else %}
+    <h1>{{ t.comparison_lists }}</h1>
+    {% if comparison_groups %}
+        {% for group in comparison_groups %}
+            <section class="comparison-list">
+                <h2>
+                    <a href="{% url 'compare_category' group.category.slug %}">
+                        {{ group.category_name }} ({{ group.products|length }})
+                    </a>
+                </h2>
+                <ul>
+                    {% for product in group.products %}
+                        <li>
+                            <a href="{% url 'product_detail' product.pk %}">{{ product.name }}</a>
+                            <form action="{% url 'compare_remove' product.pk %}" method="post">
+                                {% csrf_token %}
+                                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                <button type="submit">{{ t.remove }}</button>
+                            </form>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </section>
+        {% endfor %}
+        <form action="{% url 'compare_clear' %}" method="post">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+            <button type="submit">{{ t.clear_comparison }}</button>
+        </form>
+    {% else %}
+        <p>{{ t.comparison_empty }}</p>
+        <a href="{% url 'product_list' %}">{{ t.continue_shopping }}</a>
+    {% endif %}
+{% endif %}
+
+<style>
+    .comparison-empty,
+    .comparison-list {
+        margin-top: 20px;
+        padding: 20px;
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        background: var(--panel-bg);
+    }
+
+    .comparison-empty h2,
+    .comparison-list h2 {
+        margin-top: 0;
+        font-size: 18px;
+    }
+
+    .comparison-empty li,
+    .comparison-list li {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin: 8px 0;
+    }
+
+    .comparison-empty form,
+    .comparison-list form {
+        margin: 0;
+    }
+
+    .comparison-tools {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        margin: 20px 0 12px;
+    }
+
+    .comparison-tools form {
+        margin: 0;
+    }
+
+    .comparison-table-wrapper {
+        max-width: 100%;
+        overflow-x: auto;
+    }
+
+    .comparison-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    .comparison-table th,
+    .comparison-table td {
+        min-width: 150px;
+        padding: 12px;
+        border: 1px solid var(--border);
+        text-align: left;
+        vertical-align: top;
+    }
+
+    .comparison-table thead th {
+        background: var(--panel-bg);
+    }
+
+    .comparison-table td.comparison-best {
+        color: #166534;
+        background: rgba(34, 197, 94, .16);
+        font-weight: 700;
+    }
+
+    html[data-theme="dark"] .comparison-table td.comparison-best {
+        color: #86efac;
+    }
+
+    .comparison-best-label {
+        display: block;
+        margin-top: 5px;
+        font-size: 10px;
+        font-weight: 800;
+        letter-spacing: .04em;
+        text-transform: uppercase;
+    }
+
+    .comparison-table form {
+        margin-top: 10px;
+    }
+
+    .comparison-product-image {
+        display: block;
+        width: 100px;
+        height: 100px;
+        margin: 0 auto 10px;
+        object-fit: contain;
+    }
+</style>
+{% endblock %}

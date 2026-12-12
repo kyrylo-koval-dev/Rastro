@@ -1,0 +1,240 @@
+{% extends "ShopApp/base.html" %}
+<!-- Profile editor: updates avatar, contact details, and password. -->
+
+{% block title %}{{ t.edit_profile_title }}{% endblock %}
+
+{% block content %}
+<style>
+    .profile-edit {
+        max-width: 620px;
+        margin: 0 auto;
+        text-align: left;
+    }
+
+    .profile-edit__back {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        margin-bottom: 18px;
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 600;
+    }
+
+    .profile-edit__back:hover {
+        color: var(--cyan);
+    }
+
+    .profile-edit__back svg {
+        width: 14px;
+        height: 14px;
+    }
+
+    .profile-edit h1 {
+        margin-bottom: 6px;
+    }
+
+    .profile-edit__lead {
+        margin-bottom: 24px;
+        font-size: 14px;
+    }
+
+    .profile-edit__preview {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        margin-bottom: 22px;
+        padding: 16px;
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        background: var(--panel-bg);
+    }
+
+    .profile-edit__avatar {
+        flex: 0 0 auto;
+        width: 72px;
+        height: 72px;
+        padding: 3px;
+        border-radius: 50%;
+        background: conic-gradient(from 140deg, var(--gold), var(--coral), var(--pink), var(--cyan), var(--gold));
+    }
+
+    .profile-edit__avatar img,
+    .profile-edit__avatar div {
+        width: 100%;
+        height: 100%;
+        border-radius: 50%;
+        object-fit: cover;
+        border: 2px solid var(--bg-soft);
+    }
+
+    .profile-edit__avatar div {
+        display: grid;
+        place-items: center;
+        color: var(--text);
+        background: var(--bg-soft);
+        font-family: 'Outfit', sans-serif;
+        font-size: 28px;
+        font-weight: 800;
+        text-transform: uppercase;
+    }
+
+    .profile-edit__preview strong {
+        display: block;
+        color: var(--text);
+        font-family: 'Outfit', sans-serif;
+        font-size: 17px;
+    }
+
+    .profile-edit__preview span {
+        color: var(--muted);
+        font-size: 12px;
+    }
+
+    main form.profile-form {
+        max-width: none !important;
+        margin: 0 !important;
+        gap: 18px !important;
+    }
+
+    .profile-form .field label {
+        margin-bottom: 7px;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: .08em;
+        text-transform: uppercase;
+    }
+
+    .profile-form .field input[type="checkbox"] {
+        width: 16px;
+        height: 16px;
+        margin: 0 6px;
+        vertical-align: middle;
+        accent-color: var(--pink);
+    }
+
+    .profile-form .field input[type="file"] {
+        padding: 10px;
+        border-style: dashed;
+        cursor: pointer;
+    }
+
+    .profile-form .field input[type="file"]::file-selector-button {
+        margin-right: 12px;
+        padding: 7px 12px;
+        border: 0;
+        border-radius: 8px;
+        color: var(--btn-text);
+        background: linear-gradient(110deg, var(--pink), var(--coral));
+        font: inherit;
+        font-size: 11px;
+        font-weight: 800;
+        cursor: pointer;
+    }
+
+    .profile-form .field a {
+        font-size: 12px;
+    }
+
+    .field-help {
+        display: block;
+        margin-top: 5px;
+        color: var(--placeholder);
+        font-size: 11px;
+    }
+
+    .field-errors {
+        margin: 6px 0 0 !important;
+        padding: 0 !important;
+        display: block !important;
+        list-style: none;
+    }
+
+    .field-errors li {
+        padding: 0 !important;
+        border: 0 !important;
+        background: none !important;
+        color: var(--danger);
+        font-size: 12px;
+        transform: none !important;
+    }
+
+    .profile-form__actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 14px;
+        margin-top: 6px;
+    }
+
+    .profile-form__actions button {
+        min-height: 44px;
+        padding: 11px 26px;
+        font-size: 13px;
+    }
+
+    .profile-form__cancel {
+        color: var(--muted);
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    .profile-form__cancel:hover {
+        color: var(--text);
+    }
+</style>
+
+<div class="profile-edit">
+    <a class="profile-edit__back" href="{% url 'profile' %}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"
+            stroke-linejoin="round" aria-hidden="true">
+            <path d="M19 12H5M12 19l-7-7 7-7" />
+        </svg>
+        {{ t.back_profile }}
+    </a>
+
+    <h1>{{ t.edit_profile_title }}</h1>
+
+    <div class="profile-edit__preview">
+        <div class="profile-edit__avatar">
+            {% if profile.avatar %}
+            <img src="{{ profile.avatar.url }}" alt="{{ user.username }}">
+            {% else %}
+            <div aria-hidden="true">{{ user.username|slice:":1" }}</div>
+            {% endif %}
+        </div>
+        <div>
+            <strong>{{ user.username }}</strong>
+            <span>{{ user.email|default:t.no_email }}</span>
+        </div>
+    </div>
+
+    <form method="post" enctype="multipart/form-data" class="profile-form" novalidate>
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+        <ul class="field-errors">
+            {% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}
+        </ul>
+        {% endif %}
+
+        {% for field in form %}
+        <div class="field">
+            {{ field.label_tag }}
+            {{ field }}
+            {% if field.help_text %}<span class="field-help">{{ field.help_text }}</span>{% endif %}
+            {% if field.errors %}
+            <ul class="field-errors">
+                {% for error in field.errors %}<li>{{ error }}</li>{% endfor %}
+            </ul>
+            {% endif %}
+        </div>
+        {% endfor %}
+
+        <div class="profile-form__actions">
+            <button type="submit">{{ t.save_profile }}</button>
+            <a class="profile-form__cancel" href="{% url 'profile' %}">{{ t.cancel }}</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

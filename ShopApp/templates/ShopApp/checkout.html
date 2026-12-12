@@ -1,0 +1,183 @@
+{% extends "ShopApp/base.html" %}
+<!-- Checkout page: collects shipping details and confirms the order. -->
+
+{% block title %}{{ t.checkout }}{% endblock %}
+
+{% block content %}
+<style>
+    .checkout-page {
+        text-align: left;
+    }
+
+    .checkout-page h1 {
+        margin-bottom: 22px;
+    }
+
+    .checkout-layout {
+        display: grid;
+        grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+        align-items: start;
+        gap: 18px;
+    }
+
+    .checkout-panel {
+        min-width: 0;
+        padding: 18px;
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        background: var(--panel-bg);
+    }
+
+    .checkout-panel h2 {
+        margin: 0 0 14px;
+        color: var(--text);
+        font-size: 19px;
+    }
+
+    .checkout-items {
+        display: grid;
+        gap: 8px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .checkout-items li {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        margin: 0;
+        padding: 10px 12px;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        color: var(--text);
+        background: var(--surface);
+        text-align: left;
+    }
+
+    .checkout-items li:hover {
+        transform: none;
+    }
+
+    .checkout-items li span:last-child {
+        flex: 0 0 auto;
+        color: var(--gold);
+        font-weight: 700;
+    }
+
+    .checkout-total {
+        margin: 16px 0 0;
+        color: var(--gold);
+        font-family: 'Outfit', sans-serif;
+        font-size: 20px;
+        font-weight: 800;
+        text-align: right;
+    }
+
+    .checkout-address-card {
+        margin-bottom: 16px;
+        padding: 14px;
+        border: 1px solid var(--pink-border);
+        border-radius: 12px;
+        background: linear-gradient(145deg, var(--pink-soft), var(--panel-bg));
+    }
+
+    .checkout-address-card p {
+        margin: 0 0 7px;
+        overflow-wrap: anywhere;
+    }
+
+    .checkout-address-card p:last-child {
+        margin-bottom: 0;
+    }
+
+    .checkout-error {
+        margin-bottom: 14px;
+        padding: 11px 13px;
+        border: 1px solid var(--danger);
+        border-radius: 10px;
+        color: var(--danger);
+        background: var(--pink-soft);
+    }
+
+    .checkout-form {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        width: 100%;
+        max-width: none;
+        margin: 0;
+    }
+
+    .checkout-form p {
+        margin: 0;
+    }
+
+    .checkout-form button {
+        width: 100%;
+        margin-top: 4px;
+    }
+
+    @media (max-width: 760px) {
+        .checkout-layout {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
+
+    @media (max-width: 480px) {
+        .checkout-panel {
+            padding: 14px;
+        }
+
+        .checkout-items li {
+            flex-direction: column;
+            gap: 4px;
+        }
+    }
+</style>
+
+<section class="checkout-page">
+    <h1>{{ t.checkout }}</h1>
+    <div class="checkout-layout">
+        <section class="checkout-panel">
+            <h2>{{ t.items_in_cart }}</h2>
+            <ul class="checkout-items">
+                {% for item in cart_items %}
+                    <li>
+                        <span>{{ item.product.name }} × {{ item.quantity }}</span>
+                        <span>${{ item.subtotal }}</span>
+                    </li>
+                {% endfor %}
+            </ul>
+            <p class="checkout-total">{{ t.total }}: ${{ total_price }}</p>
+        </section>
+
+        <section class="checkout-panel">
+            <h2>{{ t.shipping_address }}</h2>
+            {% if checkout_error %}
+                <p class="checkout-error" role="alert">{{ checkout_error }}</p>
+            {% endif %}
+
+            {% if has_saved_address %}
+                <div class="checkout-address-card">
+                    <p><strong>{{ saved_address.shipping_full_name }}</strong></p>
+                    <p>{{ saved_address.shipping_phone }}</p>
+                    <p>{{ saved_address.shipping_address }}</p>
+                    <p>{{ saved_address.shipping_city }}{% if saved_address.shipping_postal_code %}, {{ saved_address.shipping_postal_code }}{% endif %}</p>
+                    <p><a href="{% url 'profile_shipping' %}">{{ t.change_delivery_address }}</a></p>
+                </div>
+                <form class="checkout-form" method="post">
+                    {% csrf_token %}
+                    <button type="submit">{{ t.confirm_order }}</button>
+                </form>
+            {% else %}
+                <form class="checkout-form" method="post">
+                    {% csrf_token %}
+                    {{ form.as_p }}
+                    <button type="submit">{{ t.confirm_order }}</button>
+                </form>
+            {% endif %}
+        </section>
+    </div>
+</section>
+{% endblock %}

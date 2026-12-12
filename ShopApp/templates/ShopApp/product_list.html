@@ -1,0 +1,296 @@
+{% extends "ShopApp/base.html" %}
+<!-- Catalog page: renders filters, sorting, pagination, and product cards. -->
+
+{% block title %}{{ t.products }}{% endblock %}
+
+{% block content %}
+
+
+<div class="catalog-page">
+    <div class="catalog-heading">
+        <h1>{% if selected_category %}{{ selected_category.localized_name }}{% else %}{{ t.products }}{% endif %}</h1>
+        <p>{{ t.catalog_subtitle }}</p>
+    </div>
+
+    
+    <div class="catalog-toolbar">
+        <form class="catalog-search" method="get" action="{% url 'product_list' %}" role="search">
+            {% if category_slug %}<input type="hidden" name="category" value="{{ category_slug }}">{% endif %}
+            {% if sort %}<input type="hidden" name="sort" value="{{ sort }}">{% endif %}
+            {% if min_price %}<input type="hidden" name="min_price" value="{{ min_price }}">{% endif %}
+            {% if max_price %}<input type="hidden" name="max_price" value="{{ max_price }}">{% endif %}
+            {% if in_stock %}<input type="hidden" name="in_stock" value="1">{% endif %}
+            {% if featured %}<input type="hidden" name="featured" value="1">{% endif %}
+            <input id="search-input" type="search" name="q" value="{{ q }}"             placeholder="{{ t.search }}..."
+                autocomplete="off" aria-label="{{ t.search_products }}">
+            <div id="search-results" hidden></div>
+            <button type="submit">{{ t.search }}</button>
+        </form>
+
+        
+        <form class="catalog-sort" method="get" action="{% url 'product_list' %}" id="sort-form">
+            {% if category_slug %}<input type="hidden" name="category" value="{{ category_slug }}">{% endif %}
+            {% if q %}<input type="hidden" name="q" value="{{ q }}">{% endif %}
+            {% if min_price %}<input type="hidden" name="min_price" value="{{ min_price }}">{% endif %}
+            {% if max_price %}<input type="hidden" name="max_price" value="{{ max_price }}">{% endif %}
+            {% if in_stock %}<input type="hidden" name="in_stock" value="1">{% endif %}
+            {% if featured %}<input type="hidden" name="featured" value="1">{% endif %}
+            <label for="sort-select">{{ t.sort }}:</label>
+            <select id="sort-select" name="sort">
+                <option value="featured" {% if sort == 'featured' or not sort %}selected{% endif %}>{{ t.recommended }}</option>
+                <option value="price_asc" {% if sort == 'price_asc' %}selected{% endif %}>{{ t.price_low_high }}</option>
+                <option value="price_desc" {% if sort == 'price_desc' %}selected{% endif %}>{{ t.price_high_low }}</option>
+                <option value="name_asc" {% if sort == 'name_asc' %}selected{% endif %}>{{ t.name_a_z }}</option>
+                <option value="name_desc" {% if sort == 'name_desc' %}selected{% endif %}>{{ t.name_z_a }}</option>
+            </select>
+        </form>
+    </div>
+
+    
+    <section class="catalog-panel">
+        <h2>{{ t.categories }}</h2>
+        <ul class="category-list">
+            <li><a href="{% url 'product_list' %}" class="{% if not category_slug %}is-active{% endif %}">{{ t.all_products }}</a></li>
+            {% for cat in categories %}
+            <li>
+                <a href="{% url 'product_list' %}?category={{ cat.slug|urlencode }}"
+                    class="{% if selected_category.id == cat.id %}is-active{% endif %}">{{ cat.localized_name }}</a>
+                {% for child in cat.children.all %}
+                <ul>
+                    <li><a href="{% url 'product_list' %}?category={{ child.slug|urlencode }}"
+                            class="{% if selected_category.id == child.id %}is-active{% endif %}">{{ child.localized_name }}</a>
+                    </li>
+                </ul>
+                {% endfor %}
+            </li>
+            {% endfor %}
+        </ul>
+    </section>
+
+    
+    <form class="catalog-panel catalog-filters" method="get" action="{% url 'product_list' %}">
+        {% if category_slug %}<input type="hidden" name="category" value="{{ category_slug }}">{% endif %}
+        {% if q %}<input type="hidden" name="q" value="{{ q }}">{% endif %}
+        {% if sort %}<input type="hidden" name="sort" value="{{ sort }}">{% endif %}
+
+        <div class="filter-field">
+            <label for="min-price">{{ t.minimum_price }}</label>
+            <input id="min-price" type="number" name="min_price" min="0" step="0.01" placeholder="0"
+                value="{{ min_price }}">
+        </div>
+        <div class="filter-field">
+            <label for="max-price">{{ t.maximum_price }}</label>
+            <input id="max-price" type="number" name="max_price" min="0" step="0.01" placeholder="{{ t.no_limit }}"
+                value="{{ max_price }}">
+        </div>
+        <label class="catalog-check">
+            <input type="checkbox" name="in_stock" value="1" {% if in_stock %}checked{% endif %}>
+            {{ t.in_stock }}
+        </label>
+        <label class="catalog-check">
+            <input type="checkbox" name="featured" value="1" {% if featured %}checked{% endif %}>
+            {{ t.featured }}
+        </label>
+        <button type="submit">{{ t.apply_filters }}</button>
+        <a class="catalog-reset" href="{% url 'product_list' %}">{{ t.reset }}</a>
+    </form>
+
+    
+    <div class="catalog-results-head">
+        <h2>{% if selected_category %}{{ selected_category.localized_name }}{% else %}{{ t.all_products }}{% endif %}</h2>
+        {% if page_obj %}
+        <span class="catalog-count">{{ products_range_label }}</span>
+        {% else %}
+        <span class="catalog-count">{{ products_count_label }}</span>
+        {% endif %}
+    </div>
+
+    {% if products %}
+    <div class="product-grid">
+        {% for product in products %}
+        <article class="product-card">
+            <a class="product-image" href="{% url 'product_detail' product.id %}" aria-label="{{ product.localized_view_label }}">
+                {% if product.images.all %}
+                {% with product_image=product.images.first %}
+                {% if product_image and product_image.image %}
+                <img src="{{ product_image.image.url }}" alt="{{ product.name }}" loading="lazy">
+                {% else %}
+                <span class="product-placeholder">{{ product.name|slice:":1"|upper }}</span>
+                {% endif %}
+                {% endwith %}
+                {% elif product.productimage_set.all %}
+                {% with product_image=product.productimage_set.first %}
+                {% if product_image and product_image.image %}
+                <img src="{{ product_image.image.url }}" alt="{{ product.name }}" loading="lazy">
+                {% else %}
+                <span class="product-placeholder">{{ product.name|slice:":1"|upper }}</span>
+                {% endif %}
+                {% endwith %}
+                {% else %}
+                <span class="product-placeholder">{{ product.name|slice:":1"|upper }}</span>
+                {% endif %}
+            </a>
+
+            <div class="product-info">
+                {% if product.category %}<span class="product-category">{{ product.category.localized_name }}</span>{% endif %}
+                <a class="product-name" href="{% url 'product_detail' product.id %}">{{ product.name }}</a>
+                <div class="product-stock {% if product.stock <= 0 %}out{% endif %}">
+                    {% if product.stock > 0 %}{{ t.in_stock }}{% else %}{{ t.unavailable }}{% endif %}
+                    {% if product.is_featured %} · {{ t.featured }}{% endif %}
+                </div>
+                <div class="product-bottom">
+                    <span class="product-price">${{ product.price|floatformat:2 }}</span>
+                    {% if product.is_available and product.stock > 0 %}
+                    <form action="{% url 'cart_add' product.id %}" method="post" class="product-add-form">
+                        {% csrf_token %}
+                        <button class="product-add" type="submit">{{ t.add_to_cart }} +</button>
+                    </form>
+                    {% else %}
+                    <span class="product-add">{{ t.unavailable }}</span>
+                    {% endif %}
+                </div>
+                <form action="{% if product.id in comparison_ids %}{% url 'compare_remove' product.id %}{% else %}{% url 'compare_add' product.id %}{% endif %}" method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                    {% if product.id in comparison_ids %}
+                    <button type="submit">{{ t.remove_from_compare }}</button>
+                    {% else %}
+                    <button type="submit">{{ t.add_to_compare }}</button>
+                    {% endif %}
+                </form>
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+
+    
+    {% if page_obj and page_obj.has_other_pages %}
+    <nav class="catalog-pagination" aria-label="{{ t.product_pages }}">
+        {% if page_obj.has_previous %}
+        <a
+            href="?page={{ page_obj.previous_page_number }}&category={{ category_slug|urlencode }}&q={{ q|urlencode }}&sort={{ sort|urlencode }}&min_price={{ min_price|urlencode }}&max_price={{ max_price|urlencode }}{% if in_stock %}&in_stock=1{% endif %}{% if featured %}&featured=1{% endif %}">{{ t.previous }}</a>
+        {% endif %}
+        <span>{{ page_label }}</span>
+        {% if page_obj.has_next %}
+        <a
+            href="?page={{ page_obj.next_page_number }}&category={{ category_slug|urlencode }}&q={{ q|urlencode }}&sort={{ sort|urlencode }}&min_price={{ min_price|urlencode }}&max_price={{ max_price|urlencode }}{% if in_stock %}&in_stock=1{% endif %}{% if featured %}&featured=1{% endif %}">{{ t.next }}</a>
+        {% endif %}
+    </nav>
+    {% endif %}
+    {% else %}
+    <div class="catalog-empty">
+        <h3>{{ t.no_products }}</h3>
+        <p>{{ t.try_filters }}</p>
+        <a href="{% url 'product_list' %}">{{ t.clear_filters }}</a>
+    </div>
+    {% endif %}
+</div>
+
+<script>
+    (() => {
+        const input = document.getElementById("search-input");
+        const box = document.getElementById("search-results");
+        const sortSelect = document.getElementById("sort-select");
+        const sortForm = document.getElementById("sort-form");
+
+        if (sortSelect && sortForm) {
+            sortSelect.addEventListener("change", () => sortForm.submit());
+        }
+
+        if (!input || !box) return;
+
+        let timer;
+        let controller;
+
+        function addHighlightedText(link, text, query) {
+            const name = String(text || "{{ t.product|escapejs }}").replace(/<[^>]*>/g, "");
+            const index = name.toLocaleLowerCase().indexOf(query.toLocaleLowerCase());
+
+            if (index === -1) {
+                link.textContent = name;
+                return;
+            }
+
+            link.append(document.createTextNode(name.slice(0, index)));
+            const mark = document.createElement("mark");
+            mark.textContent = name.slice(index, index + query.length);
+            link.append(mark);
+            link.append(document.createTextNode(name.slice(index + query.length)));
+        }
+
+        input.addEventListener("input", () => {
+            clearTimeout(timer);
+            if (controller) controller.abort();
+
+            const query = input.value.trim();
+            if (query.length < 2) {
+                box.replaceChildren();
+                box.hidden = true;
+                return;
+            }
+
+            timer = setTimeout(async () => {
+                controller = new AbortController();
+
+                try {
+                    const response = await fetch(`/search/ajax/?q=${encodeURIComponent(query)}`, {
+                        headers: { "X-Requested-With": "XMLHttpRequest" },
+                        signal: controller.signal
+                    });
+
+                    if (!response.ok) throw new Error("Search request failed");
+                    const data = await response.json();
+                    box.replaceChildren();
+
+                    if (!Array.isArray(data.results) || data.results.length === 0) {
+                        const message = document.createElement("div");
+                        message.textContent = "{{ t.no_products|escapejs }}";
+                        box.append(message);
+                    } else {
+                        data.results.forEach(item => {
+                            const row = document.createElement("div");
+                            row.className = "search-result";
+
+                            const link = document.createElement("a");
+                            const target = new URL(String(item.url || "#"), window.location.origin);
+                            link.href = target.origin === window.location.origin
+                                ? `${target.pathname}${target.search}${target.hash}`
+                                : "#";
+
+                            addHighlightedText(link, item.name || item.highlighted_name, query);
+                            row.append(link);
+
+                            if (item.price !== undefined) {
+                                const price = document.createElement("span");
+                                price.className = "search-price";
+                                price.textContent = `$${item.price}`;
+                                row.append(price);
+                            }
+
+                            box.append(row);
+                        });
+                    }
+
+                    box.hidden = false;
+                } catch (error) {
+                    if (error.name !== "AbortError") {
+                        box.replaceChildren();
+                        const message = document.createElement("div");
+                        message.textContent = "{{ t.search_unavailable|escapejs }}";
+                        box.append(message);
+                        box.hidden = false;
+                    }
+                }
+            }, 250);
+        });
+
+        document.addEventListener("click", event => {
+            if (!event.target.closest(".catalog-search")) box.hidden = true;
+        });
+
+        input.addEventListener("keydown", event => {
+            if (event.key === "Escape") box.hidden = true;
+        });
+    })();
+</script>
+{% endblock %}

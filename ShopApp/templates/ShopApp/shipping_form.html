@@ -1,0 +1,18 @@
+{% extends 'ShopApp/base.html' %}
+<!-- Shipping page: validates and submits delivery details. -->
+
+{% block title %}{{ t.shipping_address }}{% endblock %}
+
+{% block content %}
+<h2>{{ t.shipping_address }}</h2>
+
+{% if saved %}
+<p>{{ t.saved_address }}: {{ saved.full_name }}, {{ saved.city }} ({{ saved.phone }})</p>
+{% endif %}
+
+<form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit">{{ t.save_profile }}</button>
+</form>
+{% endblock %}

@@ -1,0 +1,238 @@
+{% extends "ShopApp/base.html" %}
+<!-- Product detail: shows product information and add-to-cart controls. -->
+
+{% block title %}{{ product.name }}{% endblock %}
+
+{% block content %}
+<style>
+    .product-detail {
+        width: 100%;
+        text-align: left;
+    }
+
+    .product-detail-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+        align-items: start;
+        gap: clamp(22px, 4vw, 42px);
+    }
+
+    .product-detail-media {
+        display: grid;
+        min-height: 340px;
+        place-items: center;
+        overflow: hidden;
+        border: 1px solid var(--border);
+        border-radius: 18px;
+        background:
+            radial-gradient(circle at 50% 40%, var(--pink-soft), transparent 70%),
+            var(--bg-soft);
+    }
+
+    .product-detail-media img {
+        display: block;
+        width: 100%;
+        max-height: 460px;
+        padding: 22px;
+        object-fit: contain;
+    }
+
+    .product-detail-placeholder {
+        display: grid;
+        width: 100%;
+        min-height: 340px;
+        place-items: center;
+        color: var(--gold);
+        font-family: 'Outfit', sans-serif;
+        font-size: clamp(64px, 12vw, 120px);
+        font-weight: 800;
+    }
+
+    .product-detail-category {
+        margin: 0 0 8px;
+        color: var(--cyan);
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: .12em;
+        text-transform: uppercase;
+    }
+
+    .product-detail-info h1 {
+        margin-bottom: 16px;
+        overflow-wrap: anywhere;
+        font-size: clamp(28px, 4vw, 40px);
+    }
+
+    .product-detail-price {
+        margin: 0 0 8px;
+        color: var(--gold);
+        font-family: 'Outfit', sans-serif;
+        font-size: 28px;
+        font-weight: 800;
+    }
+
+    .product-detail-stock {
+        display: inline-flex;
+        margin: 0 0 18px;
+        padding: 5px 11px;
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        color: var(--cyan);
+        background: var(--cyan-soft);
+        font-size: 12px;
+        font-weight: 700;
+    }
+
+    .product-detail-stock.is-unavailable {
+        color: var(--danger);
+        background: var(--pink-soft);
+    }
+
+    .product-detail-description {
+        margin: 0 0 22px;
+        color: var(--muted);
+        line-height: 1.75;
+        overflow-wrap: anywhere;
+    }
+
+    .product-detail-specs {
+        margin-top: 24px;
+    }
+
+    .product-detail-specs h2 {
+        margin: 0 0 12px;
+        color: var(--text);
+        font-size: 19px;
+    }
+
+    .product-detail-specs table {
+        width: 100%;
+        border-collapse: collapse;
+        text-align: left;
+    }
+
+    .product-detail-specs th,
+    .product-detail-specs td {
+        padding: 10px 12px;
+        border-bottom: 1px solid var(--border);
+        vertical-align: top;
+    }
+
+    .product-detail-specs th {
+        width: 42%;
+        color: var(--muted);
+        font-weight: 600;
+    }
+
+    .product-detail-specs td {
+        color: var(--text);
+        overflow-wrap: anywhere;
+    }
+
+    .product-detail-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 22px;
+    }
+
+    .product-detail-actions form {
+        width: auto;
+        max-width: none;
+        margin: 0;
+    }
+
+    .product-detail-actions button {
+        min-height: 42px;
+    }
+
+    .product-detail-actions .compare-button {
+        border: 1px solid var(--border-strong);
+        color: var(--text);
+        background: var(--panel-bg);
+        box-shadow: none;
+    }
+
+    @media (max-width: 760px) {
+        .product-detail-grid {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .product-detail-media,
+        .product-detail-placeholder {
+            min-height: 260px;
+        }
+    }
+
+    @media (max-width: 420px) {
+        .product-detail-actions {
+            flex-direction: column;
+        }
+
+        .product-detail-actions form,
+        .product-detail-actions button {
+            width: 100%;
+        }
+    }
+</style>
+
+<section class="product-detail">
+    <div class="product-detail-grid">
+        <div class="product-detail-media">
+            {% with image=product.images.first %}
+                {% if image and image.image %}
+                    <img src="{{ image.image.url }}" alt="{{ product.name }}">
+                {% else %}
+                    <span class="product-detail-placeholder" aria-hidden="true">{{ product.name|slice:":1"|upper }}</span>
+                {% endif %}
+            {% endwith %}
+        </div>
+
+        <div class="product-detail-info">
+            {% if localized_category %}<p class="product-detail-category">{{ localized_category }}</p>{% endif %}
+            <h1>{{ product.name }}</h1>
+            <p class="product-detail-price">${{ product.price|floatformat:2 }}</p>
+            <p class="product-detail-stock {% if not product.is_available or product.stock <= 0 %}is-unavailable{% endif %}">
+                {% if product.is_available and product.stock > 0 %}
+                    {{ t.in_stock }} · {{ t.stock }}: {{ product.stock }}
+                {% else %}
+                    {{ t.unavailable }}
+                {% endif %}
+            </p>
+            <p class="product-detail-description">{{ product.description|default:t.no_description }}</p>
+
+            {% if product.specs.exists %}
+                <section class="product-detail-specs">
+                    <h2>{{ t.specifications }}</h2>
+                    <table>
+                        <tbody>
+                            {% for spec in product.specs.all %}
+                                <tr>
+                                    <th scope="row">{{ spec.name }}</th>
+                                    <td>{{ spec.value }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </section>
+            {% endif %}
+
+            <div class="product-detail-actions">
+                {% if product.is_available and product.stock > 0 %}
+                    <form action="{% url 'cart_add' product.id %}" method="post">
+                        {% csrf_token %}
+                        <button type="submit">{{ t.add_to_cart }}</button>
+                    </form>
+                {% endif %}
+                <form action="{% if product.id in comparison_ids %}{% url 'compare_remove' product.id %}{% else %}{% url 'compare_add' product.id %}{% endif %}" method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                    <button class="compare-button" type="submit">
+                        {% if product.id in comparison_ids %}{{ t.remove_from_compare }}{% else %}{{ t.add_to_compare }}{% endif %}
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

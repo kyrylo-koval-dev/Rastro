@@ -1,0 +1,84 @@
+{% extends "ShopApp/base.html" %}
+<!-- Home page: presents featured products and category shortcuts. -->
+
+{% block title %}{{ t.home }}{% endblock %}
+
+{% block content %}
+
+
+<div class="home">
+    <section class="home-hero">
+        <span class="home-label">{{ t.catalog_subtitle }}</span>
+        <h1>{{ t.ready_find }}</h1>
+        <p>{{ t.browse_collection }}</p>
+
+        <div class="home-actions">
+            <a class="home-button" href="{% url 'product_list' %}">{{ t.view_all }} ↗</a>
+            <a class="home-button home-button--secondary" href="#categories">{{ t.browse_categories }}</a>
+        </div>
+    </section>
+
+    <section class="home-section" id="categories">
+        <div class="home-heading">
+            <h2>{{ t.explore_rastro }}</h2>
+            <p>{{ t.choose_category }}</p>
+        </div>
+
+        <div class="home-categories">
+            <a class="home-category" href="{% url 'product_list' %}">
+                <small>01 / {{ t.play }}</small>
+                <strong>{{ t.video_games }}</strong>
+                <span>{{ t.discover_worlds }} ↗</span>
+            </a>
+
+            <a class="home-category" href="{% url 'product_list' %}">
+                <small>02 / {{ t.hardware }}</small>
+                <strong>{{ t.consoles }}</strong>
+                <span>{{ t.find_system }} ↗</span>
+            </a>
+
+            <a class="home-category" href="{% url 'product_list' %}">
+                <small>03 / {{ t.setup }}</small>
+                <strong>{{ t.accessories }}</strong>
+                <span>{{ t.upgrade_setup }} ↗</span>
+            </a>
+
+            <a class="home-category" href="{% url 'product_list' %}">
+                <small>04 / {{ t.collect }}</small>
+                <strong>{{ t.collectibles }}</strong>
+                <span>{{ t.figures_more }} ↗</span>
+            </a>
+        </div>
+    </section>
+
+    <section class="home-section">
+        <div class="home-heading">
+            <h2>{{ t.featured }}</h2>
+            <p>{{ t.featured_subtitle }}</p>
+        </div>
+
+        {% if featured_products %}
+        <div class="home-products">
+            {% for product in featured_products %}
+            <a class="home-product" href="{% url 'product_detail' product.id %}">
+                <strong>{{ product.name }}</strong>
+                <span>€{{ product.price }}</span>
+            </a>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="home-empty">
+            {{ t.home_no_featured }}
+        </div>
+        {% endif %}
+    </section>
+
+    <section class="home-bottom">
+        <div>
+            <h2>{{ t.ready_find }}</h2>
+            <p>{{ t.browse_collection }}</p>
+        </div>
+        <a class="home-button" href="{% url 'product_list' %}">{{ t.view_all_products }} ↗</a>
+    </section>
+</div>
+{% endblock %}

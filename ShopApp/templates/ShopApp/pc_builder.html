@@ -1,0 +1,135 @@
+{% extends "ShopApp/base.html" %}
+<!-- Step-by-step PC builder with search, sorting and saved selections. -->
+
+{% block title %}{{ t.pc_builder }}{% endblock %}
+
+{% block content %}
+<style>
+    .builder-progress { display:flex; gap:8px; flex-wrap:wrap; margin:18px 0; }
+    .builder-progress a { min-width:86px; text-align:center; border:1px solid var(--border); border-radius:10px; padding:8px 10px; color:var(--muted); }
+    .builder-progress a.is-current { border-color:var(--pink); color:var(--text); background:var(--pink-soft); }
+    .builder-progress a.is-selected { color:var(--cyan); }
+    .builder-toolbar { display:flex; gap:10px; margin:18px 0; flex-wrap:wrap; }
+    .builder-toolbar input, .builder-toolbar select { min-width:220px; padding:10px; }
+    .builder-layout { display:grid; grid-template-columns:minmax(0,1fr) 280px; gap:24px; }
+    .builder-products { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:12px; }
+    .builder-product { border:1px solid var(--border); border-radius:14px; background:var(--surface); padding:16px; }
+    .builder-product.is-selected { border-color:var(--cyan); }
+    .builder-product.is-incompatible { opacity:.72; background:rgba(120,120,120,.12); filter:saturate(.45); }
+    .builder-product.is-incompatible button { cursor:not-allowed; opacity:.55; background:#4a4552; color:#bbb4c3; border-color:#4a4552; }
+    .builder-incompatibility { color:var(--danger); font-size:13px; }
+    .builder-product form { margin-top:14px; }
+    .builder-summary { border:1px solid var(--border); border-radius:14px; background:var(--surface); padding:16px; height:max-content; position:sticky; top:100px; }
+    .builder-errors { border:1px solid var(--danger); border-radius:12px; padding:10px 14px; margin-bottom:16px; color:var(--danger); }
+    .builder-actions { display:flex; justify-content:space-between; gap:10px; margin-top:18px; }
+    @media (max-width:800px) { .builder-layout { grid-template-columns:1fr; } .builder-summary { position:static; } }
+</style>
+
+<section class="builder-page">
+    <h1>{{ t.pc_builder }}</h1>
+    <p>{{ step_prompt }}</p>
+
+    <nav class="builder-progress" aria-label="{{ t.pc_builder_steps }}">
+        {% for step in step_numbers %}
+            <a href="{% url 'pc_builder_step' step.slug %}"
+               class="{% if step.current %}is-current{% endif %} {% if step.selected %}is-selected{% endif %}">
+                {{ step.index }}. {{ step.label }}
+            </a>
+        {% endfor %}
+    </nav>
+
+    {% if compatibility_errors %}
+        <div class="builder-errors" role="alert">
+            {% for error in compatibility_errors %}
+                <p>{{ error }}</p>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <form class="builder-toolbar" method="get">
+        <input type="search" name="q" value="{{ search }}" placeholder="{{ search_placeholder }}">
+        <select name="sort" aria-label="{{ t.pc_sort_products }}">
+            <option value="recommended" {% if sort == "recommended" %}selected{% endif %}>{{ t.recommended }}</option>
+            <option value="price_asc" {% if sort == "price_asc" %}selected{% endif %}>{{ t.price_low_high }}</option>
+            <option value="price_desc" {% if sort == "price_desc" %}selected{% endif %}>{{ t.price_high_low }}</option>
+            <option value="name" {% if sort == "name" %}selected{% endif %}>{{ t.name_a_z }}</option>
+        </select>
+        <button type="submit">{{ t.apply }}</button>
+    </form>
+
+    <div class="builder-layout">
+        <div class="builder-products">
+            {% for option in builder_options %}
+                <article class="builder-product {% if selected_product and selected_product.id == option.product.id %}is-selected{% endif %} {% if not option.compatible %}is-incompatible{% endif %}">
+                    <h2>{{ option.product.name }}</h2>
+                    <p>${{ option.product.price }}</p>
+                    <p>{{ option.product.description }}</p>
+                    {% if option.product.specs.exists %}
+                        <ul>
+                            {% for spec in option.product.specs.all %}
+                                <li>{{ spec.name }}: {{ spec.value }}</li>
+                            {% endfor %}
+                        </ul>
+                    {% endif %}
+                    {% if not option.compatible %}
+                        {% for error in option.errors %}
+                            <p class="builder-incompatibility">{{ error }}</p>
+                        {% endfor %}
+                    {% endif %}
+                    <form method="post">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="select">
+                        <input type="hidden" name="product" value="{{ option.product.id }}">
+                        <button type="submit" {% if not option.compatible %}disabled aria-disabled="true"{% endif %}>
+                            {% if selected_product and selected_product.id == option.product.id %}{{ t.selected }}{% elif option.compatible %}{{ t.choose }}{% else %}{{ t.incompatible }}{% endif %}
+                        </button>
+                    </form>
+                </article>
+            {% empty %}
+                <p>{{ t.pc_no_compatible }}</p>
+            {% endfor %}
+        </div>
+
+        <aside class="builder-summary">
+            <h2>{{ t.build_summary }}</h2>
+            <p><strong>{{ t.total }}:</strong> ${{ total }}</p>
+            {% if missing_count %}
+                <p><strong>{{ t.missing_components }}:</strong> {{ missing_count }}</p>
+            {% else %}
+                <p><strong>{{ t.status }}:</strong> {{ t.all_components_selected }}</p>
+            {% endif %}
+
+            {% if selected_product %}
+                <form method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="remove">
+                    <button type="submit">{{ t.remove_current_selection }}</button>
+                </form>
+            {% endif %}
+
+            {% if not next_slug %}
+                <form method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="add_to_cart">
+                    <button type="submit">{{ t.add_build_to_cart }}</button>
+                </form>
+            {% endif %}
+
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="clear">
+                <button type="submit">{{ t.clear_build }}</button>
+            </form>
+        </aside>
+    </div>
+
+    <div class="builder-actions">
+        {% if previous_slug %}
+            <a href="{% url 'pc_builder_step' previous_slug %}">{{ t.previous }}</a>
+        {% endif %}
+        {% if next_slug %}
+            <a href="{% url 'pc_builder_step' next_slug %}">{{ t.next_step }}</a>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

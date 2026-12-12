@@ -1,0 +1,17 @@
+{% extends "ShopApp/base.html" %}
+<!-- Profile delivery address editor. -->
+
+{% block title %}{{ t.delivery_address }}{% endblock %}
+
+{% block content %}
+<section class="profile-card">
+    <h1>{{ t.delivery_address }}</h1>
+    <p>{{ t.delivery_details_reuse }}</p>
+    <form method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit">{{ t.save_delivery_address }}</button>
+        <a href="{% url 'profile' %}">{{ t.cancel }}</a>
+    </form>
+</section>
+{% endblock %}

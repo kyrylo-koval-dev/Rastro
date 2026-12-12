@@ -1,0 +1,12 @@
+{% extends "ShopApp/base.html" %}
+<!-- Order confirmation: displays the completed order result. -->
+
+{% block title %}{{ t.order_confirmed }}{% endblock %}
+
+{% block content %}
+<h1>{{ t.order_confirmed }}</h1>
+{% if order %}
+<p>{{ order_success_message }}</p>
+{% endif %}
+<a href="{% url 'product_list' %}">{{ t.back_to_products }}</a>
+{% endblock %}

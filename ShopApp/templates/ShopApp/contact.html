@@ -1,0 +1,124 @@
+{% extends "ShopApp/base.html" %}
+
+{% block title %}{{ t.contact_title }}{% endblock %}
+
+{% block content %}
+<style>
+    .contact-page {
+        text-align: left;
+    }
+
+    .contact-page h1 {
+        margin-bottom: 8px;
+    }
+
+    .contact-intro {
+        max-width: 620px;
+        margin-bottom: 20px;
+    }
+
+    .contact-demo-notice {
+        margin-bottom: 22px;
+        padding: 11px 14px;
+        border: 1px solid var(--pink-border);
+        border-radius: 10px;
+        color: var(--muted);
+        background: var(--pink-soft);
+        font-size: 12px;
+    }
+
+    .contact-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+    }
+
+    .contact-card {
+        min-width: 0;
+        padding: 18px;
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        background: var(--panel-bg);
+    }
+
+    .contact-card-label {
+        display: block;
+        margin-bottom: 8px;
+        color: var(--cyan);
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: .1em;
+        text-transform: uppercase;
+    }
+
+    .contact-card a,
+    .contact-card strong,
+    .contact-card address {
+        color: var(--text);
+        font-size: 15px;
+        font-weight: 700;
+        overflow-wrap: anywhere;
+    }
+
+    .contact-card a:hover {
+        color: var(--pink);
+    }
+
+    .contact-card address {
+        font-style: normal;
+        line-height: 1.6;
+    }
+
+    .contact-social-links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .contact-social-links a {
+        padding: 7px 11px;
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        background: var(--surface);
+        font-size: 12px;
+    }
+
+    @media (max-width: 560px) {
+        .contact-grid {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
+</style>
+
+<section class="contact-page">
+    <h1>{{ t.contact_title }}</h1>
+    <p class="contact-intro">{{ t.contact_intro }}</p>
+    <p class="contact-demo-notice">{{ t.contact_demo_notice }}</p>
+
+    <div class="contact-grid">
+        <section class="contact-card">
+            <span class="contact-card-label">{{ t.contact_phone }}</span>
+            <a href="tel:{{ store_contacts.phone_link }}">{{ store_contacts.phone_display }}</a>
+        </section>
+
+        <section class="contact-card">
+            <span class="contact-card-label">{{ t.contact_email }}</span>
+            <a href="mailto:{{ store_contacts.email }}">{{ store_contacts.email }}</a>
+        </section>
+
+        <section class="contact-card">
+            <span class="contact-card-label">{{ t.contact_address }}</span>
+            <address>{{ t.contact_demo_address }}</address>
+        </section>
+
+        <section class="contact-card">
+            <span class="contact-card-label">{{ t.contact_social }}</span>
+            <div class="contact-social-links">
+                {% for social in store_contacts.social_links %}
+                    <a href="{{ social.url }}" target="_blank" rel="noopener noreferrer">{{ social.name }}</a>
+                {% endfor %}
+            </div>
+        </section>
+    </div>
+</section>
+{% endblock %}
