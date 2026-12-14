@@ -1,5 +1,5 @@
 {% extends "ShopApp/base.html" %}
-<!-- Catalog page: renders filters, sorting, pagination, and product cards. -->
+
 
 {% block title %}{{ t.products }}{% endblock %}
 
@@ -12,7 +12,7 @@
         <p>{{ t.catalog_subtitle }}</p>
     </div>
 
-    
+
     <div class="catalog-toolbar">
         <form class="catalog-search" method="get" action="{% url 'product_list' %}" role="search">
             {% if category_slug %}<input type="hidden" name="category" value="{{ category_slug }}">{% endif %}
@@ -27,7 +27,7 @@
             <button type="submit">{{ t.search }}</button>
         </form>
 
-        
+
         <form class="catalog-sort" method="get" action="{% url 'product_list' %}" id="sort-form">
             {% if category_slug %}<input type="hidden" name="category" value="{{ category_slug }}">{% endif %}
             {% if q %}<input type="hidden" name="q" value="{{ q }}">{% endif %}
@@ -46,7 +46,7 @@
         </form>
     </div>
 
-    
+
     <section class="catalog-panel">
         <h2>{{ t.categories }}</h2>
         <ul class="category-list">
@@ -67,7 +67,7 @@
         </ul>
     </section>
 
-    
+
     <form class="catalog-panel catalog-filters" method="get" action="{% url 'product_list' %}">
         {% if category_slug %}<input type="hidden" name="category" value="{{ category_slug }}">{% endif %}
         {% if q %}<input type="hidden" name="q" value="{{ q }}">{% endif %}
@@ -95,7 +95,7 @@
         <a class="catalog-reset" href="{% url 'product_list' %}">{{ t.reset }}</a>
     </form>
 
-    
+
     <div class="catalog-results-head">
         <h2>{% if selected_category %}{{ selected_category.localized_name }}{% else %}{{ t.all_products }}{% endif %}</h2>
         {% if page_obj %}
@@ -138,6 +138,15 @@
                     {% if product.stock > 0 %}{{ t.in_stock }}{% else %}{{ t.unavailable }}{% endif %}
                     {% if product.is_featured %} · {{ t.featured }}{% endif %}
                 </div>
+                <div class="product-rating">
+                    {% if product.rating_count %}
+                        <span class="product-rating-star" aria-hidden="true">★</span>
+                        <span>{{ product.average_rating|floatformat:1 }}</span>
+                        <span class="product-rating-count">({{ product.rating_count }})</span>
+                    {% else %}
+                        <span class="product-rating-empty">{{ t.no_rating }}</span>
+                    {% endif %}
+                </div>
                 <div class="product-bottom">
                     <span class="product-price">${{ product.price|floatformat:2 }}</span>
                     {% if product.is_available and product.stock > 0 %}
@@ -163,7 +172,7 @@
         {% endfor %}
     </div>
 
-    
+
     {% if page_obj and page_obj.has_other_pages %}
     <nav class="catalog-pagination" aria-label="{{ t.product_pages }}">
         {% if page_obj.has_previous %}

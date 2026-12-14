@@ -1,3 +1,4 @@
+
 from django.contrib import admin
 
 from .models import (
@@ -6,26 +7,17 @@ from .models import (
     OrderItem,
     Product,
     ProductImage,
+    ProductReview,
     ProductSpec,
     ShippingAddress,
     UserProfile,
 )
 
-# Admin inlines expose related images and order records on their parent pages.
-CATEGORY_SPECS = {
-    'cpu': ['Socket', 'TDP', 'Memory Type'],
-    'motherboard': ['Socket', 'Memory Type', 'Memory Slots', 'Form Factor'],
-    'ram': ['Memory Type', 'Capacity', 'Frequency'],
-    'gpu': ['TDP', 'Length'],
-    'storage': ['Interface', 'Capacity', 'Type'],
-    'psu': ['Wattage', 'Efficiency', 'Form Factor'],
-    'case': ['Form Factor', 'GPU Length', 'PSU Form Factor'],
-}
-
 
 class ProductSpecInline(admin.TabularInline):
     model = ProductSpec
     extra = 3
+
 
 class ProductImageInline(admin.TabularInline):
     model = ProductImage
@@ -69,12 +61,22 @@ class CategoryAdmin(admin.ModelAdmin):
 
 
 class ProductAdmin(admin.ModelAdmin):
-    list_display = ('name', 'category', 'price', 'stock', 'is_available', 'is_featured', 'created_at')
+    list_display = (
+        'name',
+        'category',
+        'price',
+        'stock',
+        'is_available',
+        'is_featured',
+        'created_at',
+    )
+
     list_filter = ('category', 'is_available', 'is_featured', 'created_at')
     list_editable = ('price', 'stock', 'is_available', 'is_featured')
     search_fields = ('name', 'description')
     prepopulated_fields = {'slug': ('name',)}
     readonly_fields = ('created_at',)
+
     inlines = [ProductImageInline, ProductSpecInline]
 
 
@@ -83,3 +85,11 @@ admin.site.register(Product, ProductAdmin)
 admin.site.register(Order, OrderAdmin)
 admin.site.register(ShippingAddress, ShippingAddressAdmin)
 admin.site.register(UserProfile, UserProfileAdmin)
+
+
+@admin.register(ProductReview)
+class ProductReviewAdmin(admin.ModelAdmin):
+    list_display = ('product', 'user', 'rating', 'is_sample', 'created_at')
+    list_filter = ('rating', 'is_sample', 'created_at')
+    search_fields = ('product__name', 'user__username', 'comment')
+    readonly_fields = ('created_at', 'updated_at')

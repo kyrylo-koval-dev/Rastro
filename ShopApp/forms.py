@@ -1,13 +1,14 @@
+
 from django import forms
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 from django.contrib.auth.models import User
 from django.utils.translation import get_language
+
 from .context_processors import TRANSLATIONS
-from .models import ShippingAddress, UserProfile
+from .models import ProductReview, ShippingAddress, UserProfile
 
 
 LABELS = {
-    # Labels are translated by language code to keep forms consistent across locales.
     'en': {
         'username': 'Username',
         'password': 'Password',
@@ -117,38 +118,30 @@ LABELS = {
 
 
 def form_message(key, **values):
+    # Strip regional suffixes so codes such as "en-us" use the supported "en" translations.
     language = (get_language() or 'en').split('-')[0]
+
     message = TRANSLATIONS.get(language, TRANSLATIONS['en'])[key]
     return message.format(**values)
 
 
 def set_labels(form):
-    # Apply the best available translation for the current Django language.
-    lang = get_language()
-    if lang:
-        lang = lang.split('-')[0]
-    else:
-        lang = 'en'
+    language = (get_language() or 'en').split('-')[0]
 
-    if lang in LABELS:
-        lang_labels = LABELS[lang]
-    else:
-        lang_labels = LABELS['en']
+    labels = LABELS.get(language, LABELS['en'])
 
-    for name in form.fields:
-        if name in lang_labels:
-            form.fields[name].label = lang_labels[name]
+    for field_name in form.fields:
+        if field_name in labels:
+            form.fields[field_name].label = labels[field_name]
 
 
 class RastroAuthenticationForm(AuthenticationForm):
-    # Authentication uses the project's localized labels.
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         set_labels(self)
 
 
 class ShippingAddressForm(forms.ModelForm):
-    # Shipping data is validated before it is attached to an order.
     class Meta:
         model = ShippingAddress
         fields = ['full_name', 'phone', 'city', 'postal_code', 'address']
@@ -158,27 +151,32 @@ class ShippingAddressForm(forms.ModelForm):
         set_labels(self)
 
     def clean_phone(self):
-        # Accept formatted phone numbers but require a valid digit count.
         phone = self.cleaned_data['phone'].strip()
         digits = ''
-        for ch in phone:
-            if ch.isdigit():
-                digits = digits + ch
+
+        # Ignore formatting characters when validating the phone number's length.
+        for character in phone:
+            if character.isdigit():
+                digits += character
+
         if len(digits) < 7 or len(digits) > 15:
             raise forms.ValidationError(form_message('valid_phone'))
+
         return phone
 
     def clean_postal_code(self):
-        # Postal codes are optional, but supplied values must have a reasonable length.
         postal_code = self.cleaned_data['postal_code'].strip()
+
         if postal_code:
             if len(postal_code) < 3 or len(postal_code) > 20:
-                raise forms.ValidationError(form_message('valid_postal_code'))
+                raise forms.ValidationError(
+                    form_message('valid_postal_code')
+                )
+
         return postal_code
 
 
 class ProfileShippingAddressForm(forms.ModelForm):
-    # Store a reusable delivery destination directly on the signed-in user's profile.
     class Meta:
         model = UserProfile
         fields = [
@@ -192,31 +190,46 @@ class ProfileShippingAddressForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         set_labels(self)
-        for field_name in (
+
+        required_fields = [
             'shipping_full_name',
             'shipping_phone',
             'shipping_city',
             'shipping_address',
-        ):
+        ]
+
+        for field_name in required_fields:
             self.fields[field_name].required = True
+
         self.fields['shipping_postal_code'].required = False
 
     def clean_shipping_phone(self):
         phone = self.cleaned_data['shipping_phone'].strip()
-        digits = ''.join(character for character in phone if character.isdigit())
+        digits = ''
+
+        # Ignore formatting characters when validating the phone number's length.
+        for character in phone:
+            if character.isdigit():
+                digits += character
+
         if len(digits) < 7 or len(digits) > 15:
             raise forms.ValidationError(form_message('valid_phone'))
+
         return phone
 
     def clean_shipping_postal_code(self):
         postal_code = self.cleaned_data['shipping_postal_code'].strip()
-        if postal_code and not 3 <= len(postal_code) <= 20:
-            raise forms.ValidationError(form_message('valid_postal_code'))
+
+        if postal_code:
+            if len(postal_code) < 3 or len(postal_code) > 20:
+                raise forms.ValidationError(
+                    form_message('valid_postal_code')
+                )
+
         return postal_code
 
 
 class RegistrationForm(UserCreationForm):
-    # The registration form adds the required email field to Django's user form.
     email = forms.EmailField(
         required=True,
         widget=forms.EmailInput(attrs={
@@ -232,36 +245,80 @@ class RegistrationForm(UserCreationForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         set_labels(self)
+
         self.fields['username'].widget.attrs.update({
             'autocomplete': 'username',
             'placeholder': 'player_name',
         })
+
         self.fields['password1'].widget.attrs.update({
             'autocomplete': 'new-password',
             'placeholder': 'Create a strong password',
         })
+
         self.fields['password2'].widget.attrs.update({
             'autocomplete': 'new-password',
             'placeholder': 'Repeat your password',
         })
 
     def clean_email(self):
+        # Normalize before checking uniqueness so differently cased addresses match.
         email = self.cleaned_data['email'].strip().lower()
+
         if User.objects.filter(email__iexact=email).exists():
             raise forms.ValidationError(
                 'An account with this email address already exists.'
             )
+
         return email
 
 
+class ProductReviewForm(forms.ModelForm):
+    class Meta:
+        model = ProductReview
+        fields = ['rating', 'comment']
+        widgets = {
+            'comment': forms.Textarea(attrs={
+                'rows': 4,
+                'maxlength': 2000,
+            }),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        self.fields['rating'].label = form_message('review_rating')
+
+        self.fields['rating'].choices = [
+            ('', form_message('review_choose_rating')),
+            *ProductReview.RATING_CHOICES,
+        ]
+
+        self.fields['comment'].label = form_message('review_comment')
+        self.fields['comment'].help_text = form_message(
+            'review_comment_help'
+        )
+
+    def clean_comment(self):
+        comment = self.cleaned_data['comment'].strip()
+
+        if not comment:
+            raise forms.ValidationError(
+                form_message('review_comment_required')
+            )
+
+        return comment
+
+
 class UserProfileForm(forms.ModelForm):
-    # Profile editing also manages the email and optional password update.
     email = forms.EmailField(required=True)
+
     new_password1 = forms.CharField(
         label='New password',
         required=False,
         widget=forms.PasswordInput,
     )
+
     new_password2 = forms.CharField(
         label='Confirm new password',
         required=False,
@@ -274,30 +331,46 @@ class UserProfileForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+
         if self.instance and self.instance.user_id:
             self.fields['email'].initial = self.instance.user.email
+
         set_labels(self)
 
     def clean(self):
         cleaned_data = super().clean()
-        p1 = cleaned_data.get('new_password1')
-        p2 = cleaned_data.get('new_password2')
-        if p1 or p2:
-            if p1 != p2:
-                raise forms.ValidationError(form_message('passwords_mismatch'))
-            if len(p1) < 8:
+
+        password1 = cleaned_data.get('new_password1')
+        password2 = cleaned_data.get('new_password2')
+
+        if password1 or password2:
+            if password1 != password2:
                 raise forms.ValidationError(
-                    form_message('password_min_length', length=8))
+                    form_message('passwords_mismatch')
+                )
+
+            if len(password1) < 8:
+                raise forms.ValidationError(
+                    form_message('password_min_length', length=8)
+                )
+
         return cleaned_data
 
     def save(self, commit=True):
         profile = super().save(commit=False)
+
+        # Email and password belong to the related User, not to UserProfile.
         user = profile.user
         user.email = self.cleaned_data['email']
+
         password = self.cleaned_data.get('new_password1')
+
         if password:
             user.set_password(password)
+
         user.save()
+
         if commit:
             profile.save()
+
         return profile

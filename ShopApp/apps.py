@@ -1,10 +1,17 @@
+
 from django.apps import AppConfig
 
 
 class ShopappConfig(AppConfig):
-    # Application configuration for Django's app registry.
+    """
+    Configuration for the ShopApp application.
+    """
+
     name = 'ShopApp'
 
     def ready(self):
-        # Register profile signals after Django finishes loading the application.
+        """
+        Load signals when Django starts the application.
+        """
+
         from . import signals

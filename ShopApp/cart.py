@@ -1,3 +1,4 @@
+
 from decimal import Decimal
 from types import SimpleNamespace
 from uuid import uuid4
@@ -6,136 +7,210 @@ from .models import Product
 
 
 class SessionCart:
-    # The session cart keeps temporary quantities and prices until checkout.
+    """
+    Handles the shopping cart using Django sessions.
+    Stores products and custom PC builds until checkout.
+    """
+
     def __init__(self, request):
         self.session = request.session
+
         if 'cart' not in self.session:
             self.session['cart'] = {}
+
         self.cart = self.session['cart']
 
     def add(self, product, quantity=1):
-        # Never add more units than are currently available in stock.
-        pid = str(product.id)
-        qty = int(quantity)
-        if qty < 1:
-            qty = 1
+        """
+        Adds a product to the cart.
+        The quantity cannot be higher than the available stock.
+        """
 
-        if pid not in self.cart:
-            self.cart[pid] = {'quantity': 0, 'price': str(product.price)}
+        product_id = str(product.id)
+        quantity = max(1, int(quantity))
 
-        total_qty = self.cart[pid]['quantity'] + qty
-        if total_qty > product.stock:
-            total_qty = product.stock
+        if product_id not in self.cart:
+            self.cart[product_id] = {
+                'quantity': 0,
+                'price': str(product.price)
+            }
 
-        self.cart[pid]['quantity'] = total_qty
+        new_quantity = self.cart[product_id]['quantity'] + quantity
+
+        if new_quantity > product.stock:
+            new_quantity = product.stock
+
+        self.cart[product_id]['quantity'] = new_quantity
         self.session.modified = True
 
     def add_build(self, name, components):
-        # Store a complete PC build as one cart line while retaining component IDs.
+        """
+        Adds a complete PC build as one item in the cart.
+        The selected components are saved with their IDs and prices.
+        """
+
         if not components:
             return None
 
-        key = f"build-{uuid4().hex}"
-        total = sum(
-            (product.price for product in components),
-            Decimal('0.00'),
-        )
-        self.cart[key] = {
+        build_id = f"build-{uuid4().hex}"
+
+        # Keep the component details with the build for display in the cart.
+        total_price = Decimal('0.00')
+
+        for product in components:
+            total_price += product.price
+
+        self.cart[build_id] = {
             'type': 'pc_build',
             'name': name,
             'quantity': 1,
-            'price': str(total),
-            'components': [
-                {
-                    'id': product.pk,
-                    'name': product.name,
-                    'price': str(product.price),
-                }
-                for product in components
-            ],
+            'price': str(total_price),
+            'components': []
         }
+
+        for product in components:
+            self.cart[build_id]['components'].append({
+                'id': product.pk,
+                'name': product.name,
+                'price': str(product.price)
+            })
+
         self.session.modified = True
-        return key
+
+        return build_id
 
     def set_quantity(self, product, quantity):
-        # A quantity below one removes the product from the cart.
-        pid = str(product.id) if hasattr(product, 'id') else str(product)
-        qty = int(quantity)
-        if pid not in self.cart:
+        """
+        Changes the quantity of an existing product.
+        Removes the product if the quantity is below one.
+        """
+
+        if hasattr(product, 'id'):
+            product_id = str(product.id)
+        else:
+            product_id = str(product)
+
+        quantity = int(quantity)
+
+        if product_id not in self.cart:
             return
 
-        if qty < 1:
-            del self.cart[pid]
+        if quantity < 1:
+            del self.cart[product_id]
             self.session.modified = True
             return
 
-        if qty > product.stock:
-            qty = product.stock
-        self.cart[pid]['quantity'] = qty
+        if quantity > product.stock:
+            quantity = product.stock
+
+        self.cart[product_id]['quantity'] = quantity
         self.session.modified = True
 
     def remove(self, product):
-        pid = str(product.id) if hasattr(product, 'id') else str(product)
-        if pid in self.cart:
-            del self.cart[pid]
+        """
+        Removes a product or build from the cart.
+        """
+
+        if hasattr(product, 'id'):
+            product_id = str(product.id)
+        else:
+            product_id = str(product)
+
+        if product_id in self.cart:
+            del self.cart[product_id]
             self.session.modified = True
 
     def __iter__(self):
-        # Return fresh product objects so templates use current catalog data.
-        normal_ids = [
-            int(key)
-            for key in self.cart
-            if str(key).isdigit()
-        ]
-        products = Product.objects.filter(id__in=normal_ids)
+        """
+        Allows the cart to be used in a for loop.
+        Returns normal products and custom PC builds.
+        """
+
+        product_ids = []
+
+        for key in self.cart:
+            if str(key).isdigit():
+                product_ids.append(int(key))
+
+        products = Product.objects.filter(id__in=product_ids)
+
+        # Resolve IDs against current products so removed items disappear and prices stay current.
         for product in products:
-            pid = str(product.id)
-            item = self.cart[pid].copy()
+            product_id = str(product.id)
+            item = self.cart[product_id].copy()
+
             item['product'] = product
-            item['item_key'] = pid
+            item['item_key'] = product_id
             item['price'] = str(product.price)
             item['total_price'] = product.price * item['quantity']
             item['is_build'] = False
+
             yield item
 
-        for key, raw_item in self.cart.items():
-            if not isinstance(raw_item, dict) or raw_item.get('type') != 'pc_build':
+        for key, item in self.cart.items():
+
+            if not isinstance(item, dict):
                 continue
-            quantity = int(raw_item.get('quantity', 1))
-            price = Decimal(str(raw_item.get('price', '0')))
-            pseudo_product = SimpleNamespace(
+
+            if item.get('type') != 'pc_build':
+                continue
+
+            quantity = int(item.get('quantity', 1))
+            price = Decimal(str(item.get('price', '0')))
+
+            product = SimpleNamespace(
                 id=key,
-                name=raw_item.get('name', 'Custom PC Build'),
-                stock=99,
+                name=item.get('name', 'Custom PC Build'),
+                stock=99
             )
+
             yield {
-                'product': pseudo_product,
+                'product': product,
                 'item_key': key,
                 'quantity': quantity,
                 'price': str(price),
                 'total_price': price * quantity,
                 'is_build': True,
-                'components': raw_item.get('components', []),
+                'components': item.get('components', [])
             }
 
     def __len__(self):
+        """
+        Returns the number of items in the cart.
+        """
+
         return len(self.cart)
 
     def get_total_price(self):
-        # Sum each cart line using the current product price.
+        """
+        Calculates the total price of all cart items.
+        """
+
         total = Decimal('0.00')
-        normal_ids = [
-            int(key)
-            for key in self.cart
-            if str(key).isdigit()
-        ]
-        products = Product.objects.filter(id__in=normal_ids)
+
+        product_ids = []
+
+        for key in self.cart:
+            if str(key).isdigit():
+                product_ids.append(int(key))
+
+        products = Product.objects.filter(id__in=product_ids)
+
         for product in products:
-            pid = str(product.id)
-            qty = self.cart[pid]['quantity']
-            total = total + product.price * qty
-        for raw_item in self.cart.values():
-            if isinstance(raw_item, dict) and raw_item.get('type') == 'pc_build':
-                qty = int(raw_item.get('quantity', 1))
-                total += Decimal(str(raw_item.get('price', '0'))) * qty
+            product_id = str(product.id)
+            quantity = self.cart[product_id]['quantity']
+
+            total += product.price * quantity
+
+        for item in self.cart.values():
+
+            if not isinstance(item, dict):
+                continue
+
+            if item.get('type') == 'pc_build':
+                quantity = int(item.get('quantity', 1))
+                price = Decimal(str(item.get('price', '0')))
+
+                total += price * quantity
+
         return total

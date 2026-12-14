@@ -1,5 +1,5 @@
 {% extends "ShopApp/base.html" %}
-<!-- Product detail: shows product information and add-to-cart controls. -->
+
 
 {% block title %}{{ product.name }}{% endblock %}
 
@@ -153,6 +153,135 @@
         box-shadow: none;
     }
 
+    .product-reviews {
+        margin-top: 40px;
+        padding: clamp(18px, 3vw, 28px);
+        border: 1px solid var(--border);
+        border-radius: 18px;
+        background: var(--card);
+    }
+
+    .product-reviews h2 {
+        margin: 0 0 12px;
+    }
+
+    .review-summary {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 8px;
+        margin-bottom: 22px;
+        color: var(--muted);
+    }
+
+    .review-summary strong,
+    .review-rating {
+        color: var(--gold);
+        font-weight: 800;
+    }
+
+    .review-form {
+        max-width: none !important;
+        margin: 0 0 26px !important;
+        padding: 18px;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        background: var(--bg-soft);
+    }
+
+    .review-form p {
+        margin: 0 0 12px;
+    }
+
+    .review-list {
+        display: grid;
+        gap: 12px;
+    }
+
+    .review-item {
+        padding: 16px;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        background: var(--bg-soft);
+    }
+
+    .review-item-header {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 8px;
+    }
+
+    .review-item-header time {
+        color: var(--muted);
+        font-size: 12px;
+    }
+
+    .sample-review-badge {
+        display: inline-block;
+        margin-left: 6px;
+        padding: 2px 6px;
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        color: var(--muted);
+        font-size: 9px;
+        font-weight: 600;
+        vertical-align: middle;
+    }
+
+    .review-comment {
+        margin: 0;
+        color: var(--text);
+        line-height: 1.65;
+        overflow-wrap: anywhere;
+    }
+
+    .review-translation-notice {
+        margin: -12px 0 18px;
+        color: var(--muted);
+        font-size: 11px;
+        line-height: 1.5;
+    }
+
+    .review-translation-form {
+        width: auto !important;
+        max-width: none !important;
+        margin: 12px 0 0 !important;
+        display: block !important;
+    }
+
+    .review-translation-button {
+        min-height: 32px;
+        padding: 6px 10px;
+        border: 1px solid var(--border-strong);
+        color: var(--text);
+        background: var(--panel-bg);
+        box-shadow: none;
+        font-size: 10px;
+    }
+
+    .review-translation-button:disabled {
+        cursor: wait;
+        opacity: .7;
+    }
+
+    .review-translation-status {
+        margin-left: 8px;
+        color: var(--muted);
+        font-size: 11px;
+    }
+
+    .review-translation {
+        margin-top: 10px;
+        padding: 10px 12px;
+        border-left: 2px solid var(--cyan);
+        color: var(--muted);
+        background: var(--input-bg);
+        line-height: 1.6;
+        overflow-wrap: anywhere;
+    }
+
     @media (max-width: 760px) {
         .product-detail-grid {
             grid-template-columns: minmax(0, 1fr);
@@ -234,5 +363,119 @@
             </div>
         </div>
     </div>
+
+    <section class="product-reviews" id="reviews">
+        <h2>{{ t.reviews }}</h2>
+        <div class="review-summary">
+            {% if average_rating %}
+                <strong>{{ average_rating|floatformat:1 }} / 5</strong>
+                <span>{{ t.review_average }}</span>
+                <span>· {{ review_count }} {{ t.review_count }}</span>
+            {% else %}
+                <span>{{ review_count }} {{ t.review_count }}</span>
+            {% endif %}
+        </div>
+        <p class="review-translation-notice">
+            {% if translation_available %}
+                {{ t.translation_notice }}
+            {% else %}
+                {{ t.translation_unavailable }}
+            {% endif %}
+        </p>
+
+        {% if user.is_authenticated %}
+            <form class="review-form" method="post">
+                {% csrf_token %}
+                <h3>{% if existing_review %}{{ t.review_edit }}{% else %}{{ t.review_write }}{% endif %}</h3>
+                {{ review_form.as_p }}
+                <button type="submit">{{ t.review_submit }}</button>
+            </form>
+        {% else %}
+            <p>
+                <a href="{% url 'login' %}?next={{ request.get_full_path|urlencode }}%23reviews">
+                    {{ t.review_sign_in }}
+                </a>
+            </p>
+        {% endif %}
+
+        {% if reviews %}
+            <div class="review-list">
+                {% for review in reviews %}
+                    <article class="review-item">
+                        <div class="review-item-header">
+                            <strong>
+                                {{ review.user.username }}
+                                {% if review.is_sample %}
+                                    <span class="sample-review-badge">{{ t.sample_review_badge }}</span>
+                                {% endif %}
+                            </strong>
+                            <time datetime="{{ review.created_at|date:'c' }}">{{ review.created_at|date:"N j, Y" }}</time>
+                        </div>
+                        <p class="review-rating" aria-label="{{ review.rating }} / 5">★ {{ review.rating }} / 5</p>
+                        <p class="review-comment">{{ review.comment|linebreaksbr }}</p>
+                        {% if translation_available %}
+                            <form
+                                class="review-translation-form"
+                                action="{% url 'translate_product_review' review.pk %}"
+                                method="post"
+                                data-translate-label="{{ t.translate_review }} {{ request.LANGUAGE_CODE|upper }}"
+                                data-hide-label="{{ t.translation_hide }}"
+                                data-loading-label="{{ t.translating_review }}"
+                                data-error-label="{{ t.translation_failed }}">
+                                {% csrf_token %}
+                                <button class="review-translation-button" type="submit">
+                                    {{ t.translate_review }} {{ request.LANGUAGE_CODE|upper }}
+                                </button>
+                                <span class="review-translation-status" role="status" aria-live="polite"></span>
+                            </form>
+                            <div class="review-translation" hidden></div>
+                        {% endif %}
+                    </article>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p>{{ t.review_none }}</p>
+        {% endif %}
+    </section>
 </section>
+<script>
+    document.querySelectorAll(".review-translation-form").forEach((form) => {
+        const button = form.querySelector("button");
+        const status = form.querySelector(".review-translation-status");
+        const translation = form.nextElementSibling;
+
+        form.addEventListener("submit", async (event) => {
+            event.preventDefault();
+            if (!translation.hidden) {
+                translation.hidden = true;
+                button.textContent = form.dataset.translateLabel;
+                return;
+            }
+
+            button.disabled = true;
+            button.textContent = form.dataset.loadingLabel;
+            status.textContent = "";
+            try {
+                const response = await fetch(form.action, {
+                    method: "POST",
+                    body: new FormData(form),
+                    headers: { "X-Requested-With": "XMLHttpRequest" }
+                });
+                const result = await response.json();
+                if (!response.ok) {
+                    throw new Error(result.error || form.dataset.errorLabel);
+                }
+                // Render translation as text so API content is never interpreted as HTML.
+                translation.textContent = result.translated_text;
+                translation.hidden = false;
+                button.textContent = form.dataset.hideLabel;
+            } catch (error) {
+                status.textContent = error.message || form.dataset.errorLabel;
+                button.textContent = form.dataset.translateLabel;
+            } finally {
+                button.disabled = false;
+            }
+        });
+    });
+</script>
 {% endblock %}

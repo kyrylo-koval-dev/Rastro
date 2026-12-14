@@ -10,7 +10,6 @@ from PIL import Image, ImageDraw, ImageFont
 from ShopApp.models import Product, ProductImage
 
 
-# Management command that loads real photos or generates a local fallback image.
 class Command(BaseCommand):
     help = 'Download product photos from Wikimedia Commons.'
 

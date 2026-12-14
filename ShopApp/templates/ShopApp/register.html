@@ -30,7 +30,7 @@
         }
     }
 
-    /* ---------- Header ---------- */
+
     .auth-head {
         margin-bottom: 24px;
         text-align: center;
@@ -65,7 +65,7 @@
         font-size: clamp(28px, 5vw, 38px);
     }
 
-    /* ---------- Social buttons ---------- */
+
     .auth-social {
         display: flex;
         flex-direction: column;
@@ -120,7 +120,7 @@
         height: 20px;
     }
 
-    /* ---------- Divider ---------- */
+
     .auth-divider {
         display: flex;
         align-items: center;
@@ -141,7 +141,7 @@
         background: linear-gradient(90deg, transparent, var(--border-strong), transparent);
     }
 
-    /* ---------- Form ---------- */
+
     main .auth-card form.auth-form {
         max-width: none !important;
         margin: 16px 0 0 !important;
@@ -241,7 +241,7 @@
         transform: none !important;
     }
 
-    /* ---------- Password strength ---------- */
+
     .strength {
         margin-top: 10px;
     }
@@ -288,7 +288,7 @@
         color: var(--text);
     }
 
-    /* ---------- Checklist ---------- */
+
     .register-checklist {
         padding: 16px;
         border: 1px solid var(--border);
@@ -388,7 +388,7 @@
         box-shadow: 0 0 0 4px var(--cyan-soft);
     }
 
-    /* ---------- Submit ---------- */
+
     .auth-form .auth-submit {
         display: flex;
         align-items: center;
@@ -616,6 +616,7 @@
 
         const validEmail = (value) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 
+        // Mirror the server-side rules to give immediate feedback without replacing validation.
         const updateChecklist = () => {
             const usernameValue = username?.value.trim() || '';
             const emailValue = email?.value.trim() || '';

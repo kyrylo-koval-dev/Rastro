@@ -15,7 +15,6 @@ STORE_CONTACTS = {
 }
 
 
-# Central translation dictionary used in templates for the selected language.
 TRANSLATIONS = {
     'en': {
         'home': 'Home', 'products': 'Products', 'cart': 'Cart',
@@ -975,45 +974,175 @@ ADDITIONAL_TRANSLATIONS = {
 for language, translations in ADDITIONAL_TRANSLATIONS.items():
     TRANSLATIONS[language].update(translations)
 
+REVIEW_TRANSLATIONS = {
+    'en': {
+        'reviews': 'Reviews',
+        'review_count': 'reviews',
+        'review_average': 'Average rating',
+        'review_none': 'No reviews yet. Be the first to share your thoughts.',
+        'review_write': 'Write a review',
+        'review_edit': 'Update your review',
+        'review_rating': 'Your rating',
+        'review_choose_rating': 'Choose a rating',
+        'review_comment': 'Your comment',
+        'review_comment_help': 'Share what you liked or disliked about this product.',
+        'review_comment_required': 'Please write a comment.',
+        'review_submit': 'Submit review',
+        'review_saved': 'Your review has been saved.',
+        'review_sign_in': 'Sign in to leave a review.',
+        'no_rating': 'No ratings yet',
+        'sample_review_badge': 'Sample',
+        'translate_review': 'Translate to',
+        'translation_hide': 'Hide translation',
+        'translating_review': 'Translating…',
+        'translation_notice': 'When you request a translation, the review text is sent to Google.',
+        'translation_unavailable': 'Review translation is not configured.',
+        'translation_failed': 'Could not translate this review. Please try again later.',
+    },
+    'uk': {
+        'reviews': 'Відгуки',
+        'review_count': 'відгуків',
+        'review_average': 'Середня оцінка',
+        'review_none': 'Відгуків поки немає. Будьте першим, хто поділиться враженнями.',
+        'review_write': 'Написати відгук',
+        'review_edit': 'Змінити свій відгук',
+        'review_rating': 'Ваша оцінка',
+        'review_choose_rating': 'Оберіть оцінку',
+        'review_comment': 'Ваш коментар',
+        'review_comment_help': 'Розкажіть, що вам сподобалось або не сподобалось.',
+        'review_comment_required': 'Будь ласка, напишіть коментар.',
+        'review_submit': 'Надіслати відгук',
+        'review_saved': 'Ваш відгук збережено.',
+        'review_sign_in': 'Увійдіть, щоб залишити відгук.',
+        'no_rating': 'Ще немає оцінок',
+        'sample_review_badge': 'Приклад',
+        'translate_review': 'Перекласти на',
+        'translation_hide': 'Сховати переклад',
+        'translating_review': 'Перекладаємо…',
+        'translation_notice': 'За вашим запитом текст відгуку буде надіслано Google для перекладу.',
+        'translation_unavailable': 'Переклад відгуків не налаштовано.',
+        'translation_failed': 'Не вдалося перекласти відгук. Спробуйте пізніше.',
+    },
+    'fr': {
+        'reviews': 'Avis',
+        'review_count': 'avis',
+        'review_average': 'Note moyenne',
+        'review_none': 'Aucun avis pour le moment. Soyez le premier à partager votre opinion.',
+        'review_write': 'Écrire un avis',
+        'review_edit': 'Modifier votre avis',
+        'review_rating': 'Votre note',
+        'review_choose_rating': 'Choisissez une note',
+        'review_comment': 'Votre commentaire',
+        'review_comment_help': 'Dites ce que vous avez aimé ou non dans ce produit.',
+        'review_comment_required': 'Veuillez écrire un commentaire.',
+        'review_submit': 'Envoyer l’avis',
+        'review_saved': 'Votre avis a été enregistré.',
+        'review_sign_in': 'Connectez-vous pour laisser un avis.',
+        'no_rating': 'Aucune note pour le moment',
+        'sample_review_badge': 'Exemple',
+        'translate_review': 'Traduire en',
+        'translation_hide': 'Masquer la traduction',
+        'translating_review': 'Traduction en cours…',
+        'translation_notice': 'Lorsque vous demandez une traduction, le texte de l’avis est envoyé à Google.',
+        'translation_unavailable': 'La traduction des avis n’est pas configurée.',
+        'translation_failed': 'Impossible de traduire cet avis. Veuillez réessayer plus tard.',
+    },
+    'de': {
+        'reviews': 'Bewertungen',
+        'review_count': 'Bewertungen',
+        'review_average': 'Durchschnittliche Bewertung',
+        'review_none': 'Noch keine Bewertungen. Teile als Erste:r deine Meinung.',
+        'review_write': 'Bewertung schreiben',
+        'review_edit': 'Bewertung aktualisieren',
+        'review_rating': 'Deine Bewertung',
+        'review_choose_rating': 'Bewertung auswählen',
+        'review_comment': 'Dein Kommentar',
+        'review_comment_help': 'Teile mit, was dir an diesem Produkt gefällt oder nicht gefällt.',
+        'review_comment_required': 'Bitte schreibe einen Kommentar.',
+        'review_submit': 'Bewertung absenden',
+        'review_saved': 'Deine Bewertung wurde gespeichert.',
+        'review_sign_in': 'Melde dich an, um eine Bewertung zu schreiben.',
+        'no_rating': 'Noch keine Bewertungen',
+        'sample_review_badge': 'Beispiel',
+        'translate_review': 'Übersetzen auf',
+        'translation_hide': 'Übersetzung ausblenden',
+        'translating_review': 'Übersetzung läuft…',
+        'translation_notice': 'Wenn du eine Übersetzung anforderst, wird der Bewertungstext an Google gesendet.',
+        'translation_unavailable': 'Die Übersetzung von Bewertungen ist nicht eingerichtet.',
+        'translation_failed': 'Diese Bewertung konnte nicht übersetzt werden. Bitte versuche es später erneut.',
+    },
+    'es': {
+        'reviews': 'Reseñas',
+        'review_count': 'reseñas',
+        'review_average': 'Valoración media',
+        'review_none': 'Aún no hay reseñas. Sé la primera persona en compartir tu opinión.',
+        'review_write': 'Escribir una reseña',
+        'review_edit': 'Actualizar tu reseña',
+        'review_rating': 'Tu valoración',
+        'review_choose_rating': 'Elige una valoración',
+        'review_comment': 'Tu comentario',
+        'review_comment_help': 'Cuéntanos qué te gustó o no de este producto.',
+        'review_comment_required': 'Escribe un comentario.',
+        'review_submit': 'Enviar reseña',
+        'review_saved': 'Tu reseña se ha guardado.',
+        'review_sign_in': 'Inicia sesión para dejar una reseña.',
+        'no_rating': 'Aún sin valoraciones',
+        'sample_review_badge': 'Ejemplo',
+        'translate_review': 'Traducir al',
+        'translation_hide': 'Ocultar traducción',
+        'translating_review': 'Traduciendo…',
+        'translation_notice': 'Al solicitar una traducción, el texto de la reseña se envía a Google.',
+        'translation_unavailable': 'La traducción de reseñas no está configurada.',
+        'translation_failed': 'No se pudo traducir esta reseña. Inténtalo más tarde.',
+    },
+}
+
+for language, translations in REVIEW_TRANSLATIONS.items():
+    TRANSLATIONS[language].update(translations)
+
 
 def get_translation(request, key):
-    # Keep one-off view messages aligned with the language shown in templates.
     language = getattr(request, 'LANGUAGE_CODE', 'en').split('-')[0]
-    return TRANSLATIONS.get(language, TRANSLATIONS['en']).get(
-        key,
-        TRANSLATIONS['en'].get(key, key),
-    )
+
+    translations = TRANSLATIONS.get(language, TRANSLATIONS['en'])
+    return translations.get(key, TRANSLATIONS['en'].get(key, key))
 
 
 def get_category_name(request, category):
     if category is None:
         return ''
+
     category_names = get_translation(request, 'category_names')
     return category_names.get(category.slug, category.name)
 
 
 def translations(request):
-    # Export only the translations for the current language, with English fallback.
-    lang = 'en'
-    if hasattr(request, 'LANGUAGE_CODE') and request.LANGUAGE_CODE:
-        lang = request.LANGUAGE_CODE.split('-')[0]
+    language = getattr(request, 'LANGUAGE_CODE', 'en').split('-')[0]
 
-    if lang in TRANSLATIONS:
-        return {'t': TRANSLATIONS[lang], 'store_contacts': STORE_CONTACTS}
-    return {'t': TRANSLATIONS['en'], 'store_contacts': STORE_CONTACTS}
+    if language not in TRANSLATIONS:
+        language = 'en'
+
+    return {
+        't': TRANSLATIONS[language],
+        'store_contacts': STORE_CONTACTS,
+    }
 
 
 def recently_viewed(request):
-    # Preserve the session's recent-product order and return available products only.
-    ids = request.session.get('recently_viewed', [])[:10]
-    if not ids:
+    product_ids = request.session.get('recently_viewed', [])[:10]
+
+    if not product_ids:
         return {'recently_viewed': []}
 
-    products = Product.objects.filter(id__in=ids, is_available=True)
+    products = Product.objects.filter(
+        id__in=product_ids,
+        is_available=True
+    )
+
     result = []
-    for item_id in ids:
+    for product_id in product_ids:
         for product in products:
-            if product.id == item_id:
+            if product.id == product_id:
                 result.append(product)
                 break
 
@@ -1021,8 +1150,8 @@ def recently_viewed(request):
 
 
 def cart_summary(request):
-    # Expose the number of cart lines and current total to every template.
     cart = SessionCart(request)
+
     return {
         'cart_count': len(cart),
         'cart_total': cart.get_total_price(),
@@ -1030,14 +1159,17 @@ def cart_summary(request):
 
 
 def comparison_summary(request):
-    # Show category-specific comparison lists in the shared navigation.
     groups = get_comparison_groups(request)
+
     for group in groups:
         group['category_name'] = get_category_name(
             request,
-            group['category'],
+            group['category']
         )
+
     return {
-        'compare_count': sum(len(group['products']) for group in groups),
+        'compare_count': sum(
+            len(group['products']) for group in groups
+        ),
         'comparison_groups': groups,
     }

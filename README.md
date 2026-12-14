@@ -5,6 +5,21 @@ catalog and search, a shopping cart, checkout, order history, user profiles,
 product comparison, a PC builder, and social sign-in providers (Google,
 GitHub, and Discord).
 
+## Project layout
+
+```text
+config/                     Django settings and server entry points
+ShopApp/
+  views/                    Views grouped by feature
+  tests/                    Tests grouped by feature
+  migrations/               Database migrations
+  templates/ShopApp/         Django templates
+  static/ShopApp/            App static assets
+  management/commands/      Project management commands
+compose.yaml                Local Docker Compose setup
+Dockerfile                  Django development image
+```
+
 ## Requirements
 
 - Python 3.13 or newer
@@ -54,6 +69,7 @@ Never commit real secrets:
 | `DJANGO_DEBUG` | Enables Django debug mode | `True` |
 | `DJANGO_ALLOWED_HOSTS` | Comma-separated allowed hostnames | `127.0.0.1,localhost,0.0.0.0` |
 | `DJANGO_CSRF_COOKIE_SECURE` | Serve CSRF cookies over HTTPS only | `False` |
+| `GOOGLE_TRANSLATE_API_KEY` | Google Cloud Translation API key used by review translation | Not set |
 
 `DJANGO_SECRET_KEY` is required when `DJANGO_DEBUG=False`. For example, in
 PowerShell generate a key with:
@@ -64,6 +80,15 @@ python -c "from django.core.management.utils import get_random_secret_key; print
 
 Set the generated value in `DJANGO_SECRET_KEY` before starting Django. The
 `.env.example` file is a reference only; Django does not load it automatically.
+
+## Review translation
+
+The review page's translate button sends that review's text to Google Cloud
+Translation only after the visitor clicks it. Google Cloud Translation must be
+enabled for the Google Cloud project, and usage may incur charges. Create an
+API key restricted to the Cloud Translation API, then set
+`GOOGLE_TRANSLATE_API_KEY` in your environment. For Docker Compose, put the key
+in an ignored local `.env` file. Never commit the real key.
 
 ## Social sign-in
 
@@ -90,6 +115,16 @@ python manage.py load_product_images
 The command downloads images from external providers and may create fallback
 images. Check image licensing and attribution requirements before using them
 in a public or commercial deployment.
+
+For local demonstrations, add clearly marked sample reviews in five languages
+to every product:
+
+```powershell
+python manage.py load_sample_reviews
+```
+
+The command is safe to rerun and does not replace customer reviews. Remove
+sample reviews before using the catalog as a real store.
 
 ## Checks and tests
 

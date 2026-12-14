@@ -1,12 +1,11 @@
 """Django's command-line utility for administrative tasks."""
-# This module configures Django settings before forwarding CLI commands.
 import os
 import sys
 
 
 def main():
     """Run administrative tasks."""
-    os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'Miniproject2.settings')
+    os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'config.settings')
     try:
         from django.core.management import execute_from_command_line
     except ImportError as exc:

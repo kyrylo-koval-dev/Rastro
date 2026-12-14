@@ -11,7 +11,7 @@
     <title>Rastro — {% block title %}{{ t.home }}{% endblock %}</title>
 
     <script>
-        /* Apply the saved or system theme before page styles paint. */
+
         (() => {
             let theme = "dark";
             try {
@@ -35,8 +35,8 @@
         rel="stylesheet">
 
     <style>
-        /* Global design tokens shared by light and dark themes. */
-        
+
+
         :root {
             --bg: #100d18;
             --bg-soft: #171321;
@@ -145,7 +145,7 @@
             transition: background-color .4s ease, color .4s ease;
         }
 
-        
+
         * {
             scrollbar-width: thin;
             scrollbar-color: var(--pink) transparent;
@@ -162,7 +162,7 @@
             background: linear-gradient(var(--pink), var(--coral)) padding-box;
         }
 
-        
+
         .ambient {
             position: fixed;
             inset: 0;
@@ -243,7 +243,7 @@
             }
         }
 
-        
+
         .scroll-progress {
             position: fixed;
             top: 0;
@@ -267,7 +267,7 @@
             color: var(--gold);
         }
 
-        
+
         header {
             position: sticky;
             top: 0;
@@ -542,7 +542,7 @@
             margin: 0;
         }
 
-        
+
         form.language-switch {
             display: inline-flex;
             width: auto;
@@ -550,7 +550,7 @@
             margin: 0;
         }
 
-        
+
         .flag {
             display: inline-block;
             flex: 0 0 auto;
@@ -584,7 +584,7 @@
             background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 3 2'><rect width='3' height='2' fill='%23c60b1e'/><rect y='.5' width='3' height='1' fill='%23ffc400'/></svg>");
         }
 
-        
+
         .lang-menu {
             position: relative;
         }
@@ -713,7 +713,7 @@
             }
         }
 
-        
+
         .theme-switch {
             position: relative;
             flex: 0 0 auto;
@@ -742,7 +742,7 @@
             box-shadow: inset 0 2px 6px rgba(60, 30, 110, .18);
         }
 
-        
+
         .theme-switch .stars {
             position: absolute;
             inset: 0;
@@ -760,7 +760,7 @@
             transform: translateY(-14px);
         }
 
-        
+
         .theme-switch .cloud {
             position: absolute;
             right: 8px;
@@ -830,7 +830,7 @@
             transform: rotate(90deg) scale(.4);
         }
 
-        
+
         .layout {
             width: min(var(--page-width), calc(100% - 40px));
             flex: 1 0 auto;
@@ -945,7 +945,7 @@
             transform: translateY(-1px);
         }
 
-        
+
         .messages {
             width: min(var(--page-width), calc(100% - 40px));
             margin: 20px auto 0;
@@ -1039,7 +1039,7 @@
             font-weight: 700;
         }
 
-        
+
         aside.sidebar {
             position: sticky;
             top: 96px;
@@ -1119,7 +1119,7 @@
             white-space: nowrap;
         }
 
-        
+
         form:not(.inline):not(.nav-logout):not(.language-switch):not(.catalog-search):not(.catalog-sort):not(.catalog-filters) {
             width: 100%;
             max-width: 450px;
@@ -1544,7 +1544,7 @@
             font-size: 11px;
         }
 
-        
+
         #search-results {
             z-index: 30;
             overflow: hidden;
@@ -1663,7 +1663,7 @@
             font-size: 10px !important;
         }
 
-        
+
         .to-top {
             position: fixed;
             right: 22px;
@@ -1696,7 +1696,7 @@
             height: 18px;
         }
 
-        
+
         .reveal {
             opacity: 0;
             transform: translateY(22px);
@@ -1709,7 +1709,7 @@
             transform: none;
         }
 
-        
+
         @media (max-width: 1150px) {
             .navigation {
                 min-height: 0;
@@ -1813,7 +1813,7 @@
             }
         }
 
-        
+
         .home {
             width: 100%;
             color: var(--text);
@@ -2088,7 +2088,7 @@
             }
         }
 
-        
+
         body:has(.catalog-page) .layout {
             display: block;
             width: min(1200px, calc(100% - 32px));
@@ -2508,6 +2508,29 @@
             color: var(--danger);
         }
 
+        .product-rating {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            min-height: 18px;
+            margin-top: 5px;
+            color: var(--text);
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .product-rating-star {
+            color: var(--gold);
+            font-size: 14px;
+        }
+
+        .product-rating-count,
+        .product-rating-empty {
+            color: var(--muted);
+            font-size: 10px;
+            font-weight: 500;
+        }
+
         .product-bottom {
             display: flex;
             align-items: center;
@@ -2631,7 +2654,7 @@
             }
         }
 
-        
+
         .order-history {
             margin: 36px 0;
             text-align: left;
@@ -2922,12 +2945,12 @@
     </button>
 
     <script>
-        /* Initialize theme switching, language selection, scroll progress, and reveal effects. */
+
         (() => {
             const root = document.documentElement;
             const metaColor = document.getElementById("meta-theme-color");
 
-            
+
             const btn = document.getElementById("theme-toggle");
             const apply = (theme, persist) => {
                 root.setAttribute("data-theme", theme);
@@ -2959,7 +2982,7 @@
                 if (mq.addEventListener) mq.addEventListener("change", onChange);
             }
 
-            
+
             const langMenu = document.getElementById("lang-menu");
             if (langMenu) {
                 const trigger = document.getElementById("lang-trigger");
@@ -2989,7 +3012,7 @@
                 });
             }
 
-            
+
             const header = document.getElementById("site-header");
             const bar = document.getElementById("scroll-progress");
             const toTop = document.getElementById("to-top");
@@ -3003,12 +3026,13 @@
                 ticking = false;
             };
             window.addEventListener("scroll", () => {
+                // Coalesce rapid scroll events into one visual update per animation frame.
                 if (!ticking) { ticking = true; requestAnimationFrame(onScroll); }
             }, { passive: true });
             onScroll();
             toTop.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
 
-            
+
             const path = location.pathname.replace(/\/+$/, "") || "/";
             document.querySelectorAll(".nav-links a").forEach((a) => {
                 const p = new URL(a.href, location.origin).pathname.replace(/\/+$/, "") || "/";
@@ -3027,6 +3051,7 @@
             const compareTrigger = document.getElementById("compare-drawer-trigger");
             const compareClose = document.getElementById("compare-drawer-close");
 
+            // Keep the drawers mutually exclusive and lock page scrolling while either is open.
             const syncDrawerScrollLock = () => {
                 const isOpen = drawer.classList.contains("is-open")
                     || compareDrawer.classList.contains("is-open");
@@ -3159,7 +3184,7 @@
 
             refreshCartDrawer();
 
-            
+
             if ("IntersectionObserver" in window && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
                 const io = new IntersectionObserver((entries) => {
                     entries.forEach((en) => {

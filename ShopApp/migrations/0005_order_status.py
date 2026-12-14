@@ -1,7 +1,6 @@
 from django.db import migrations, models
 
 
-# Migration generated to add order workflow status choices.
 class Migration(migrations.Migration):
 
     dependencies = [
